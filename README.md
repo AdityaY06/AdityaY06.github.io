@@ -52,6 +52,8 @@ Copy `.env.example` to `.env.local`. All three settings are optional except the 
 | `src/ui/visit.ts`, `src/worlds/yours.ts` | What the visitor did, kept in memory only, and the drawing of it |
 | `src/data/pruned.ts`, `src/pruned.ts`, `src/ui/embers.ts` | The cut versions and their reasons, the page, and its fire. When you retire a version, add its picture as `public/assets/cut-N.webp` and a line here |
 | `how` in `src/data/portfolio.ts` | The steps in How it works, in every project story |
+| `src/ui/score.ts`, `sound.ts` | The soundtrack, made in the browser from oscillators and noise. Each part of the page has a chord in `TONES`. Off until the visitor asks |
+| `src/ui/last.ts` | The name on the last screen |
 | `src/ui/evidence.ts` | HireTrack's skill reader, ported from its Python source |
 | `src/ui/` | HireTrack demo, timeline, case study sheet, optional form, theme, sound, name |
 | `resume/`, `public/resume.pdf` | The résumé page, and the same page saved as a PDF |

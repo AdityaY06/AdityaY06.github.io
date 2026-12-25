@@ -9,7 +9,8 @@ import { initSheet } from './ui/sheet'
 import { initLast } from './ui/last'
 import { initBrief } from './ui/brief'
 import { initVisit } from './ui/visit'
-import { initSound, playThread } from './ui/sound'
+import { initSound, playThread, setMood, setWind } from './ui/sound'
+import type { Mood } from './ui/score'
 import { initTheme, isLight, onTheme } from './ui/theme'
 import { initTimeline } from './ui/timeline'
 import { initDoors } from './worlds/doors'
@@ -20,7 +21,7 @@ gsap.registerPlugin(ScrollTrigger)
 
 const root = document.documentElement
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-const narrow = matchMedia('(max-width: 820px)').matches
+const narrow = matchMedia('(max-width: 820px), (max-width: 1100px) and (max-aspect-ratio: 1/1)').matches
 const debug = new URLSearchParams(location.search).get('debug') === 'true'
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!
 
@@ -63,6 +64,7 @@ function curtain(open: boolean) {
   if (open) lenis?.stop()
   else lenis?.start()
   root.style.overflow = open ? 'hidden' : ''
+  setMood(open ? 'hall' : hear(scrollY))
   worlds?.pause(open)
   if (open) scene?.stop()
   else if (!document.hidden) scene?.start()
@@ -77,7 +79,7 @@ document.addEventListener('click', (e) => {
   })
 })
 initTimeline(calm)
-const last = initLast(calm, playThread)
+initLast(calm, playThread)
 const doors = initDoors(calm)
 const year = initYear({ calm, narrow })
 // A key press can land on something that is not in view yet: bring its place to the eye first.
@@ -186,12 +188,14 @@ const track = (keys: Key[], y: number) => {
     }
   return keys[keys.length - 1][1]
 }
+let parts: number[] = []
 let keys: Record<'phase' | 'gain' | 'camZ' | 'figure', Key[]>
 // The page is this long only after the flight has been switched on, so it is measured again then.
 const plan = () => {
   const H = innerHeight
   const top = (s: string) => $(s).getBoundingClientRect().top + scrollY
   const [w, f, b, c] = ['#work', '#timeline', '#about', '#contact'].map(top)
+  parts = [f, b, c]
   const end = Math.max(c, document.documentElement.scrollHeight - H)
   // On a phone the tree waits until the form has scrolled past, so it never grows behind the fields.
   const bloom = narrow ? end : Math.min(c, end)
@@ -202,19 +206,27 @@ const plan = () => {
     figure: [[0.1 * H, 1], [0.66 * H, 0]],
   }
 }
+/** Which chord belongs to this part of the page. */
+const hear = (y: number): Mood => {
+  if (world in WORLDS) return world as Mood
+  const [f, b, c] = parts
+  const at = y + innerHeight * 0.5
+  return at < f ? 'throne' : at < b ? 'flight' : at < c ? 'about' : 'end'
+}
 const threads = $('.threads')
 let lastY = scrollY
 const follow = () => {
   const y = scrollY
   doors.update()
-  last()
   const fly = year.update()
   if (scene) {
     scene.stir(Math.min(0.12, Math.abs(y - lastY) / 2600))
     scene.frameTarget = { phase: track(keys.phase, y), gain: track(keys.gain, y), camZ: track(keys.camZ, y), figure: track(keys.figure, y), ...fly }
   }
+  setWind(Math.min(1, Math.abs(y - lastY) / 150))
   lastY = y
   enter()
+  setMood(document.querySelector('dialog[open]') ? 'hall' : hear(y))
   const k = y / innerHeight
   threads.style.opacity = k < 0.02 ? '' : String(Math.max(0, 1 - k * 5))
   threads.classList.toggle('off', k > 0.22)
@@ -223,14 +235,33 @@ const follow = () => {
 }
 plan()
 ScrollTrigger.create({ start: 0, end: 'max', onUpdate: follow, onRefresh: () => { plan(); follow() } })
+// Text that wraps differently or a late font can make the page longer after it was measured. Measure again, or the end comes too early.
+if ('ResizeObserver' in window) {
+  let tall = document.documentElement.scrollHeight
+  let wait = 0
+  new ResizeObserver(() => {
+    clearTimeout(wait)
+    wait = window.setTimeout(() => {
+      if (Math.abs(document.documentElement.scrollHeight - tall) < 2 || document.querySelector('dialog[open]')) return
+      ScrollTrigger.refresh()
+      tall = document.documentElement.scrollHeight
+    }, 250)
+  }).observe(document.body)
+}
 
 function placeLabels() {
   if (!scene || narrow) return
   const spots = scene.labels()
+  const [bigTop, actTop] = ['.pitch .big', '.pitch .act'].map((q) => $(q).getBoundingClientRect().top + scrollY)
   threads.querySelectorAll<HTMLElement>('a').forEach((a, d) => {
     const p = spots[Number(a.dataset.i)]
-    const w = a.offsetWidth
-    const x = Math.max(8, Math.min(innerWidth - w - 8, p.x - w / 2))
+    // The dot sits on the thread; the name hangs off it, toward the edge of the screen.
+    const left = p.side < 0
+    a.classList.toggle('left', left)
+    const dot = 22
+    const x = left ? Math.max(4, p.x - a.offsetWidth + dot) : Math.min(innerWidth - a.offsetWidth - 4, p.x - dot)
+    // On a squarer screen the lowest names would land on the introduction.
+    a.style.visibility = p.y + 24 > (left ? bigTop : actTop) ? 'hidden' : ''
     a.style.setProperty('--x', `${x.toFixed(1)}px`)
     a.style.setProperty('--y', `${(p.y - a.offsetHeight / 2).toFixed(1)}px`)
     a.style.setProperty('--d', String(d))

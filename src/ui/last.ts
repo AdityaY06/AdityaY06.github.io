@@ -1,16 +1,18 @@
-/** The name on the last screen. Letters come up one after another with the scroll, and grow toward the cursor like plants to light. */
+/**
+ * The name on the last screen. When it comes into view the letters rise one after another, by the clock and not by the scroll,
+ * so there is no place to stop where one of them is left low. Then they grow toward the cursor like plants to light.
+ */
 export function initLast(calm: boolean, note: (i: number, force?: number) => void) {
-  const foot = document.querySelector<HTMLElement>('.last')!
-  const sign = foot.querySelector<HTMLElement>('.sign')!
+  const sign = document.querySelector<HTMLElement>('.sign')!
+  if (calm || !('IntersectionObserver' in window)) return
   const chars = [...sign.querySelectorAll<HTMLElement>('.ch')]
-  if (calm) return () => {}
   const up = chars.map(() => 0)
   const tall = chars.map(() => 1)
   const speed = chars.map(() => 0)
   let boxes: { x: number; w: number }[] = []
   let mx = -1e4
   let near = 0
-  let risen = 0
+  let since = 0
   let raf = 0
   let before = 0
   let lastKey = -1
@@ -23,31 +25,47 @@ export function initLast(calm: boolean, note: (i: number, force?: number) => voi
   }
   const step = (t: number) => {
     raf = 0
-    const dt = Math.min(0.032, (t - before) / 1000 || 0.016)
+    const dt = Math.max(0.001, Math.min(0.032, (t - before) / 1000))
     before = t
     if (!boxes.length) measure()
     let moving = false
     chars.forEach((c, i) => {
-      const rise = Math.min(1, Math.max(0, risen * 1.9 - (i / chars.length) * 0.9))
-      up[i] += (rise - up[i]) * (1 - Math.exp(-dt * 11))
+      const rise = since && t - since > i * 55 ? 1 : 0
+      up[i] += (rise - up[i]) * (1 - Math.exp(-dt * 7.5))
       const d = (boxes[i].x - mx) / (boxes[i].w * 1.35)
       const want = 1 + near * 0.95 * Math.exp(-d * d)
       // A soft spring, so letters pass their mark and settle.
       speed[i] += ((want - tall[i]) * 210 - speed[i] * 15) * dt
       tall[i] += speed[i] * dt
-      if (Math.abs(rise - up[i]) > 0.001 || Math.abs(want - tall[i]) > 0.001 || Math.abs(speed[i]) > 0.01) moving = true
-      c.style.transform = `translateY(${((1 - up[i]) * 118).toFixed(2)}%) scaleY(${tall[i].toFixed(4)})`
+      const still = Math.abs(want - tall[i]) < 0.001 && Math.abs(speed[i]) < 0.01
+      if (since && (up[i] < 0.999 || !still)) moving = true
+      else up[i] = rise
+      c.style.transform = up[i] === 1 && still && want < 1.001 ? 'none' : `translateY(${((1 - up[i]) * 122).toFixed(2)}%) scaleY(${tall[i].toFixed(4)})`
     })
     if (moving) raf = requestAnimationFrame(step)
   }
   const wake = () => {
-    if (raf) return
+    if (raf || !since) return
     before = performance.now()
     raf = requestAnimationFrame(step)
   }
-  chars.forEach((c) => (c.style.transform = 'translateY(118%)'))
+  const lower = () => {
+    since = near = 0
+    up.fill(0)
+    chars.forEach((c) => (c.style.transform = 'translateY(122%)'))
+  }
+  lower()
+  new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting) return lower()
+      if (since || e.intersectionRatio < 0.25) return
+      since = performance.now()
+      wake()
+    },
+    { threshold: [0, 0.25, 0.6, 1] },
+  ).observe(sign)
   document.addEventListener('pointermove', (e) => {
-    if (!risen) return
+    if (!since) return
     const r = sign.getBoundingClientRect()
     mx = e.clientX
     near = Math.max(0, Math.min(1, 1 - (r.top - e.clientY) / (r.height * 1.6)))
@@ -70,13 +88,4 @@ export function initLast(calm: boolean, note: (i: number, force?: number) => voi
     wake()
   })
   void document.fonts.ready.then(() => (boxes = []))
-  /** Called with every scroll. */
-  return () => {
-    const r = foot.getBoundingClientRect()
-    if (r.top > innerHeight && risen === 0) return
-    const next = Math.min(1, Math.max(0, (innerHeight - r.top - r.height * 0.42) / (r.height * 0.56)))
-    if (next === risen) return
-    risen = next
-    wake()
-  }
 }

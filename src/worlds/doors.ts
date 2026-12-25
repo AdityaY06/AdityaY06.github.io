@@ -8,7 +8,7 @@ export function initDoors(calm: boolean) {
   const gate = section.querySelector<HTMLElement>('.gate')!
   const all = [gate, ...feats]
   const inner = all.map((a) => a.firstElementChild as HTMLElement)
-  const fits = matchMedia('(min-width: 821px) and (min-height: 600px)')
+  const fits = matchMedia('(min-width: 1101px) and (min-height: 600px), (min-width: 821px) and (min-height: 600px) and (min-aspect-ratio: 1001/1000)')
   let on = false
   const setup = () => {
     on = !calm && fits.matches

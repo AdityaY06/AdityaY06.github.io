@@ -160,7 +160,7 @@ export const projects: Project[] = [
     state: 'merged',
     tag: 'Live web app',
     proof: ['46', 'API routes, live on the web, and no account needed to start.'],
-    line: 'Your workouts, scored like a role-playing game.',
+    line: 'Your workouts, scored like an RPG.',
     body: [
       'Log a workout and it earns experience. Strength, vitality, endurance, agility and flexibility grow with what you actually did, and rank climbs from F to S.',
       'It also logs food, and it checks how ready you are to train before it hands out the day’s quests. There is no account: a profile belongs to the device that made it.',

@@ -19,7 +19,7 @@ const icon = {
   theme:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
   sound:
-    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 12c3-7 6 7 9 0s6 7 9 0"/><path class="off" d="M5 20 19 4"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 10v4"/><path d="M8 6.5v11"/><path d="M12 9v6"/><path d="M16 4.5v15"/><path d="M20 10v4"/></svg>',
   close: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 }
 
@@ -36,7 +36,7 @@ const nav = (home: boolean) => `
       <a href="/#contact">Contact</a>
     </nav>
     <div class="tools">
-      ${home ? `<button type="button" id="sound" class="icon" aria-pressed="false" title="Each thread is a string">${icon.sound}<span>Sound off</span></button>` : ''}
+      ${home ? `<button type="button" id="sound" class="icon" data-sound aria-pressed="false">${icon.sound}<span>Sound off</span></button>` : ''}
       <button type="button" id="theme" class="icon" aria-pressed="false" aria-label="Light theme" title="Light theme">${icon.theme}</button>
     </div>
   </header>`
@@ -225,16 +225,16 @@ export function renderHome() {
     <section class="hero" id="top" aria-label="Introduction">
       <h1 aria-label="${person.name}"><span class="w w1" aria-hidden="true">${letters('Aditya')}</span><span class="w w2" aria-hidden="true">${letters('Yadav')}</span></h1>
       <picture class="poster">
-        <source media="(max-width: 820px)" srcset="/assets/hero-throne-m.webp" />
+        <source media="(max-width: 820px), (max-width: 1100px) and (max-aspect-ratio: 1/1)" srcset="/assets/hero-throne-m.webp" />
         <img src="/assets/hero-throne.webp" width="2048" height="1477" alt="" fetchpriority="high" />
       </picture>
       <nav class="threads" aria-label="Six projects">
-        ${order.map(({ p, i }) => `<a href="#${p.id}" data-i="${i}"><span>${p.thread}<small>${p.tag}</small></span></a>`).join('')}
+        ${order.map(({ p, i }) => `<a href="#${p.id}" data-i="${i}"><i></i><span><b>${p.thread}</b><small>${p.tag}</small></span></a>`).join('')}
       </nav>
       <div class="pitch">
         <p class="big">${person.pitch}</p>
         <div class="act">
-          <p class="free">${person.openShort}</p>
+          <p class="free">${person.openShort}<button type="button" class="hear" data-sound aria-pressed="false">${icon.sound}<span>Play the sound</span></button></p>
           <p class="links"><a class="btn main" href="#work">See the work</a><button type="button" class="btn" data-throne>Take the throne</button><a class="btn" href="/resume.pdf">Résumé (PDF)</a></p>
         </div>
       </div>
@@ -411,8 +411,8 @@ const legal = {
     html: `
     <p class="lead">This site sets no cookies. That is why you did not see a banner.</p>
     <h2>What is stored on your device</h2>
-    <p>One item in your browser’s local storage, and only if you switch the theme:</p>
-    <div class="scroll"><table><thead><tr><th>Name</th><th>What it holds</th><th>How long</th></tr></thead><tbody><tr><td>theme</td><td>“light” or “dark”</td><td>Until you clear your browser data</td></tr></tbody></table></div>
+    <p>At most two items in your browser’s local storage, and only if you switch the theme or turn the sound on:</p>
+    <div class="scroll"><table><thead><tr><th>Name</th><th>What it holds</th><th>How long</th></tr></thead><tbody><tr><td>theme</td><td>“light” or “dark”</td><td>Until you clear your browser data</td></tr><tr><td>sound</td><td>“on”</td><td>Until you turn the sound off again</td></tr></tbody></table></div>
     <p>It is needed to do what you asked for, it never leaves your device, and it cannot identify you.</p>
     <h2>What is not here</h2>
     <p>No analytics, no advertising pixels, no embedded videos or maps, and no fonts loaded from other companies.</p>

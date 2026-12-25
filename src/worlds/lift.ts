@@ -127,8 +127,9 @@ export function initLift(o: { calm: boolean; small: boolean; light: () => boolea
     g.clearRect(0, 0, w, h)
     const lite = o.light()
     const hue = lite ? '69,96,10' : '183,230,79'
-    const S = o.small ? w * 0.47 : Math.min(w * 0.25, h * 0.5)
-    const cx = o.small ? w * 0.5 : w * 0.452
+    const S = o.small ? w * 0.47 : Math.min(w * (h < 740 ? 0.18 : 0.25), h * 0.5)
+    // In a short window the words reach down to the bar, so it moves over and shrinks.
+    const cx = o.small ? w * 0.5 : w * (h < 740 ? 0.515 : 0.452)
     const floor = h * (o.small ? 0.52 : 0.88)
     const R = S * 0.29
     const cy = floor - R - y * h * (o.small ? 0.1 : 0.125)
